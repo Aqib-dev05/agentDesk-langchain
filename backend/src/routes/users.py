@@ -1,9 +1,9 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.controllers import users as user_controller
-from src.dependencies import get_db
-from src.models.schemas import UserCreate
+from controllers import users as user_controller
+from dependencies import get_db
+from models.schemas import UserCreate
 
 router = APIRouter(prefix="/users", tags=["Users"])
 

@@ -1,9 +1,9 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.controllers import tasks as task_controller
-from src.dependencies import get_db
-from src.models.schemas import TaskCreate
+from controllers import tasks as task_controller
+from dependencies import get_db
+from models.schemas import TaskCreate
 
 router = APIRouter(prefix="/tasks", tags=["Tasks"])
 

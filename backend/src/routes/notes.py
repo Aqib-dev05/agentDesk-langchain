@@ -1,9 +1,9 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.controllers import notes as note_controller
-from src.dependencies import get_db
-from src.models.schemas import NoteCreate
+from controllers import notes as note_controller
+from dependencies import get_db
+from models.schemas import NoteCreate
 
 router = APIRouter(prefix="/notes", tags=["Notes"])
 

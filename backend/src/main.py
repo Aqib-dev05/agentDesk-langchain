@@ -1,23 +1,36 @@
-import asyncio
-from sqlalchemy import text
+import logging
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
 
 from database.connection import engine
+from routes import notes, projects, tasks
+from middleware.request_logging import request_logging_middleware
+from routes import users
+
+logging.basicConfig(level=logging.INFO)
 
 
-async def main():
-    try:
-        async with engine.connect() as connection:
-            result = await connection.execute(
-                text("SELECT version()")
-            )
-            print("Connected:", result.scalar())
-
-    except Exception as e:
-        print("Database error:", e)
-
-    finally:
-        await engine.dispose()
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    yield
+    await engine.dispose()
 
 
-if __name__ == "__main__":
-    asyncio.run(main())
+app = FastAPI(
+    title="AgentDesk API",
+    version="0.1.0",
+    lifespan=lifespan,
+)
+
+app.middleware("http")(request_logging_middleware)
+
+app.include_router(users.router, prefix="/api/v1")
+app.include_router(projects.router, prefix="/api/v1")
+app.include_router(tasks.router, prefix="/api/v1")
+app.include_router(notes.router, prefix="/api/v1")
+
+
+@app.get("/health", tags=["Health"])
+async def health_check():
+    return {"status": "ok", "app": "AgentDesk"}

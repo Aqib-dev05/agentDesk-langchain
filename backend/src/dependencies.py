@@ -3,7 +3,7 @@ from collections.abc import AsyncGenerator
 from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.database.connection import SessionLocal
+from database.connection import SessionLocal
 
 
 async def get_db() -> AsyncGenerator[AsyncSession, None]:
