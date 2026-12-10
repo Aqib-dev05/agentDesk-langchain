@@ -28,6 +28,7 @@ It combines AI agents, tool calling, persistent memory, and a structured backend
 - PostgreSQL
 - Psycopg 3
 - Alembic
+- PyJWT + bcrypt (authentication)
 
 ### AI & Agent Framework
 - LangChain
@@ -48,20 +49,32 @@ backend/
 ├── src/
 │   ├── database/
 │   │   ├── connection.py
-│   │   └── base.py
+│   │   ├── base.py
+│   │   └── models.py          # User, Project, Task, Note
 │   │
 │   ├── models/
-│   ├── routes/
-│   ├── controllers/
+│   │   └── schemas.py         # Pydantic request/response schemas
+│   ├── routes/                # auth, users, projects, tasks, notes, agent
+│   ├── controllers/           # business logic (shared by routes and agent tools)
+│   ├── tools/                 # tools the AI agent can call
+│   │   ├── tasks.py
+│   │   ├── projects.py
+│   │   ├── notes.py
+│   │   ├── memory.py          # long-term memory
+│   │   └── utility.py
 │   ├── middleware/
 │   │   └── request_logging.py
 │   │
-│   ├── dependencies.py
+│   ├── agent.py               # LangChain create_agent + Postgres memory
+│   ├── security.py            # password hashing + JWT
+│   ├── config.py              # environment settings
+│   ├── exceptions.py
+│   ├── dependencies.py        # DB session, current user, agent
 │   └── main.py
 │
+├── tests/
 ├── .env.example
-├── pyproject.toml
-└── README.md
+└── pyproject.toml
 ```
 
 ## ⚙️ Getting Started
@@ -90,19 +103,33 @@ uv sync
 
 ### 3. Environment Variables
 
-Create a `.env` file in the backend directory.
+Copy `.env.example` to `.env` in the backend directory and fill it in.
 
 ```env
 DATABASE_URL=postgresql+psycopg://username:password@localhost:5432/agentdesk
+JWT_SECRET=<at least 32 characters>
+GEMINI_API_KEY=<your key>      # optional, enables the AI agent
+LC_MODEL=gemini-2.5-flash      # optional, enables the AI agent
 ```
 
-Update the database credentials according to your PostgreSQL configuration.
+Generate a secret with `python -c "import secrets; print(secrets.token_urlsafe(48))"`.
+Without `GEMINI_API_KEY` and `LC_MODEL` the API still works and the `/agent` endpoints return 503.
+Tables are created automatically on startup.
 
 ### 4. Run the Development Server
 
 ```bash
-uv run uvicorn src.main:app --reload
+uv run uvicorn main:app --reload --app-dir src
 ```
+
+### 5. Run the Tests
+
+```bash
+uv run pytest
+```
+
+The tests start a temporary embedded PostgreSQL and use a scripted fake model, so no
+database or API key is needed.
 
 The backend will be available at:
 
@@ -119,23 +146,32 @@ FastAPI provides interactive API documentation.
 | Swagger UI | `/docs` |
 | ReDoc | `/redoc` |
 | Health Check | `/health` |
-| Users | `/api/v1/users` |
+| Auth (register, login, refresh, logout) | `/api/v1/auth` |
+| Current user (profile, password, delete) | `/api/v1/users/me` |
 | Projects | `/api/v1/projects` |
 | Tasks | `/api/v1/tasks` |
 | Notes | `/api/v1/notes` |
+| AI agent chat and conversation history | `/api/v1/agent` |
 
-## 🧠 AI Architecture (Planned)
+All endpoints except `/health` and `/api/v1/auth/register|login|refresh` need an
+`Authorization: Bearer <access_token>` header. Every user only ever sees their own data.
 
-AgentDesk aims to implement an intelligent agent architecture using LangChain and LangGraph.
+### Authentication
 
-Core components:
+- Passwords are hashed with bcrypt (SHA-256 pre-hash, so long passwords work).
+- `POST /auth/login` returns a short-lived access token and a longer-lived refresh token (JWT, HS256).
+- `POST /auth/logout` and changing the password invalidate every token issued before that moment.
 
-- **Agent Execution:** Use LangChain agents to understand user requests and select appropriate tools.
-- **Custom Tools:** Connect the AI agent with application services.
-- **Short-Term Memory:** Use PostgreSQL checkpointing with LangGraph `PostgresSaver`.
-- **Long-Term Memory:** Use LangGraph `PostgresStore` for persistent user-specific memories.
-- **Human-in-the-Loop:** Require user approval for sensitive or destructive operations.
-- **Middleware:** Handle agent execution hooks, validation, and execution controls.
+## 🧠 AI Architecture
+
+The agent is built with LangChain's `create_agent` (`backend/src/agent.py`).
+
+- **Agent Execution:** `POST /api/v1/agent/chat` sends a message; omit `thread_id` to start a new conversation and send the returned one to continue it.
+- **Custom Tools:** `backend/src/tools/` lets the agent create, list and update tasks, projects and notes, read the current time, and save or recall memories. Tools reuse the same controllers as the REST API and only ever act as the authenticated user.
+- **Short-Term Memory:** Conversation state is checkpointed in PostgreSQL with LangGraph `AsyncPostgresSaver`.
+- **Long-Term Memory:** Per-user memories are stored with LangGraph `AsyncPostgresStore`.
+- **Middleware:** `ModelCallLimitMiddleware` caps model calls per request.
+- **Safety:** The agent has no delete tools. Human-in-the-loop approval for destructive actions is still planned.
 
 ## 🚧 Development Status
 
@@ -143,17 +179,20 @@ AgentDesk is currently under active development.
 
 | Component | Status |
 |---|---|
-| FastAPI Setup | In Progress |
-| PostgreSQL Connection | In Progress |
-| Database Models | Initial Setup |
-| API Routes | Initial Setup |
-| Controllers | Initial Setup |
-| Authentication | Planned |
-| CRUD Operations | Planned |
-| AI Agent | Planned |
-| Custom Tools | Planned |
-| Short-Term Memory | Planned |
-| Long-Term Memory | Planned |
+| FastAPI Setup | Done |
+| PostgreSQL Connection | Done |
+| Database Models | Done |
+| API Routes | Done |
+| Controllers | Done |
+| Authentication (JWT) | Done |
+| CRUD Operations | Done |
+| AI Agent | Done |
+| Custom Tools | Done |
+| Short-Term Memory | Done |
+| Long-Term Memory | Done |
+| Human-in-the-Loop | Planned |
+| Database Migrations (Alembic) | Planned |
+| Frontend | Planned |
 
 ## 🎯 Project Goal
 

@@ -24,3 +24,8 @@ dist-ssr
 *.sw?
 .env
 .venv
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
