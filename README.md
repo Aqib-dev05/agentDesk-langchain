@@ -30,6 +30,13 @@ It combines AI agents, tool calling, persistent memory, and a structured backend
 - Alembic
 - PyJWT + bcrypt (authentication)
 
+### Frontend
+- React 19 + Vite
+- Tailwind CSS v4
+- React Router
+- lucide-react (icons)
+- react-markdown (assistant replies)
+
 ### AI & Agent Framework
 - LangChain
 - LangGraph
@@ -75,6 +82,21 @@ backend/
 ├── tests/
 ├── .env.example
 └── pyproject.toml
+
+frontend/
+│
+├── src/
+│   ├── pages/                 # Dashboard, Tasks, Projects, Notes, AI Assistant, Profile, auth
+│   ├── components/            # layout, modals, task/project forms, UI kit
+│   ├── context/               # auth, theme and toast providers
+│   ├── hooks/                 # useQuery data-fetching hook
+│   ├── lib/                   # API client (token refresh), formatting, constants
+│   ├── App.jsx                # routes
+│   └── main.jsx
+│
+├── .env.example
+├── vite.config.js             # Tailwind plugin + /api proxy to the backend
+└── package.json
 ```
 
 ## ⚙️ Getting Started
@@ -137,6 +159,25 @@ The backend will be available at:
 http://127.0.0.1:8000
 ```
 
+### 6. Run the Frontend
+
+In a second terminal (the backend must be running):
+
+```bash
+cd frontend
+bun install      # or: npm install
+bun run dev      # or: npm run dev
+```
+
+Open `http://localhost:5173`. The dev server proxies `/api` to the backend on port 8000,
+so no CORS setup is needed. If the backend runs elsewhere, set `VITE_PROXY_TARGET`
+(see `frontend/.env.example`). For a production build run `bun run build`; the output goes to
+`frontend/dist`, and `VITE_API_URL` must point at the deployed API.
+
+The app covers sign up and sign in, a dashboard, tasks, projects (with per-project progress),
+notes with search, the AI assistant chat with saved conversations, profile and security
+settings, and a light/dark theme.
+
 ## 📚 API Documentation
 
 FastAPI provides interactive API documentation.
@@ -192,7 +233,7 @@ AgentDesk is currently under active development.
 | Long-Term Memory | Done |
 | Human-in-the-Loop | Planned |
 | Database Migrations (Alembic) | Planned |
-| Frontend | Planned |
+| Frontend (React + Tailwind) | Done |
 
 ## 🎯 Project Goal
 
