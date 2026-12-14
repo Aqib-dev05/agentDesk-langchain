@@ -325,8 +325,8 @@ export default function AssistantPage() {
                 </div>
                 <h2 className="text-xl font-semibold">How can I help, {user.display_name.split(' ')[0]}?</h2>
                 <p className="mt-1.5 max-w-md text-sm text-slate-500 dark:text-slate-400">
-                  I can create and update your tasks, projects and notes, and remember things you
-                  tell me. I can&apos;t delete anything, that stays in your hands.
+                  I can create, update and delete your tasks, projects and notes, and remember
+                  things you tell me. I&apos;ll check with you before any bigger clean-up.
                 </p>
                 <div className="mt-6 grid w-full max-w-xl gap-2 sm:grid-cols-2">
                   {STARTERS.map((starter) => (

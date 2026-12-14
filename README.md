@@ -208,11 +208,11 @@ All endpoints except `/health` and `/api/v1/auth/register|login|refresh` need an
 The agent is built with LangChain's `create_agent` (`backend/src/agent.py`).
 
 - **Agent Execution:** `POST /api/v1/agent/chat` sends a message; omit `thread_id` to start a new conversation and send the returned one to continue it.
-- **Custom Tools:** `backend/src/tools/` lets the agent create, list and update tasks, projects and notes, read the current time, and save or recall memories. Tools reuse the same controllers as the REST API and only ever act as the authenticated user.
+- **Custom Tools:** `backend/src/tools/` lets the agent create, list, update and delete tasks, projects and notes (each with a single and a bulk delete tool), read the current time, and save or recall memories. Tools reuse the same controllers as the REST API and only ever act as the authenticated user.
 - **Short-Term Memory:** Conversation state is checkpointed in PostgreSQL with LangGraph `AsyncPostgresSaver`.
 - **Long-Term Memory:** Per-user memories are stored with LangGraph `AsyncPostgresStore`.
 - **Middleware:** `ModelCallLimitMiddleware` caps model calls per request.
-- **Safety:** The agent has no delete tools. Human-in-the-loop approval for destructive actions is still planned.
+- **Safety:** Delete tools are user-scoped, capped at 50 ids per bulk call, and the system prompt requires explicit user intent plus confirmation for bulk or ambiguous deletes. Enforced human-in-the-loop approval (LangChain `HumanInTheLoopMiddleware`) is still planned.
 
 ## 🚧 Development Status
 

@@ -4,7 +4,15 @@ from langchain.tools import ToolRuntime, tool
 
 from controllers import tasks as task_controller
 from models.schemas import TaskCreate, TaskRead, TaskUpdate
-from tools.common import clamp_limit, dump, dump_many, parse_uuid, run_tool
+from tools.common import (
+    bulk_delete_result,
+    clamp_limit,
+    dump,
+    dump_many,
+    parse_uuid,
+    parse_uuid_list,
+    run_tool,
+)
 from tools.context import AgentContext
 
 
@@ -112,5 +120,51 @@ async def update_task(
             db, user_id, parse_uuid(task_id, "task_id"), payload
         )
         return dump(TaskRead, task)
+
+    return await run_tool(runtime, op)
+
+
+@tool(parse_docstring=True)
+async def delete_task(
+    runtime: ToolRuntime[AgentContext],
+    task_id: str,
+) -> str:
+    """Permanently delete ONE task. This cannot be undone.
+    Only call this when the user clearly asked to delete this specific task.
+    If more than one task could match, ask which one they mean first.
+
+    Args:
+        task_id: Id of the task to delete (get it from list_tasks).
+    """
+
+    async def op(db, user_id):
+        parsed = parse_uuid(task_id, "task_id")
+        task = await task_controller.get_task(db, user_id, parsed)
+        title = task.title
+        await task_controller.delete_task(db, user_id, parsed)
+        return {"deleted": True, "id": str(parsed), "title": title}
+
+    return await run_tool(runtime, op)
+
+
+@tool(parse_docstring=True)
+async def delete_tasks(
+    runtime: ToolRuntime[AgentContext],
+    task_ids: list[str],
+) -> str:
+    """Permanently delete SEVERAL tasks in one call (max 50). This cannot be undone.
+    Only call this when the user clearly asked to delete these tasks. For a broad
+    request like "delete all done tasks", first call list_tasks, tell the user which
+    tasks will be removed and wait for their confirmation. Returns what was deleted
+    and which ids were not found.
+
+    Args:
+        task_ids: Ids of the tasks to delete (get them from list_tasks).
+    """
+
+    async def op(db, user_id):
+        ids = parse_uuid_list(task_ids, "task_ids")
+        deleted = await task_controller.delete_tasks(db, user_id, ids)
+        return bulk_delete_result(ids, deleted, "title")
 
     return await run_tool(runtime, op)

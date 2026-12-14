@@ -84,3 +84,21 @@ async def delete_task(db: AsyncSession, user_id: uuid.UUID, task_id: uuid.UUID) 
     await get_task(db, user_id, task_id)
     await db.execute(delete(Task).where(Task.id == task_id, Task.user_id == user_id))
     await db.commit()
+
+
+async def delete_tasks(
+    db: AsyncSession, user_id: uuid.UUID, task_ids: Sequence[uuid.UUID]
+) -> list[tuple[uuid.UUID, str]]:
+    """Delete every listed task the user owns in one statement.
+
+    Returns (id, title) for the rows actually deleted. Ids that don't exist or
+    belong to someone else are silently skipped, so callers can diff the result.
+    """
+    result = await db.execute(
+        delete(Task)
+        .where(Task.user_id == user_id, Task.id.in_(task_ids))
+        .returning(Task.id, Task.title)
+    )
+    deleted = [(row.id, row.title) for row in result]
+    await db.commit()
+    return deleted

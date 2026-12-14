@@ -71,3 +71,22 @@ async def delete_project(
         delete(Project).where(Project.id == project_id, Project.user_id == user_id)
     )
     await db.commit()
+
+
+async def delete_projects(
+    db: AsyncSession, user_id: uuid.UUID, project_ids: Sequence[uuid.UUID]
+) -> list[tuple[uuid.UUID, str]]:
+    """Delete every listed project the user owns in one statement.
+
+    Returns (id, name) for the rows actually deleted. Ids that don't exist or
+    belong to someone else are silently skipped. Tasks survive because
+    tasks.project_id is ON DELETE SET NULL.
+    """
+    result = await db.execute(
+        delete(Project)
+        .where(Project.user_id == user_id, Project.id.in_(project_ids))
+        .returning(Project.id, Project.name)
+    )
+    deleted = [(row.id, row.name) for row in result]
+    await db.commit()
+    return deleted
